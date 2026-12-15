@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HW Arena — Architektúra PC a siete</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="container">
+    <header class="top-bar">
+        <div class="tag">INF • Hardvér, zbernice, servery, bezdrôtové siete</div>
+        <div class="top-controls">
+            <button type="button" id="btn-sound" class="chip-btn active" onclick="toggleSound()">Zvuk: ON</button>
+        </div>
+    </header>
+
+    <!-- LOBBY -->
+    <section id="lobby-view">
+        <h1>HW Arena: Hardvér &amp; Siete</h1>
+        <p class="lead">Precvič si všetkých 5 okruhov z poznámok: komponenty PC, CPU a pamäťovú hierarchiu, zbernice, servery/UPS a bezdrôtové technológie.</p>
+
+        <div class="stats-strip">
+            <span id="best-summary">Najlepšie skóre: 0 b. • Najlepšia písomka: 0%</span>
+            <button type="button" class="link-btn" onclick="resetProgress()">Resetovať rekordy</button>
+        </div>
+
+        <div class="name-row">
+            <label for="player-name">Meno / prezývka:</label>
+            <input type="text" id="player-name" maxlength="32" placeholder="Napr. Admin_01" oninput="savePlayerName(this.value)">
+        </div>
+
+        <nav class="tabs">
+            <button type="button" id="tab-notes" class="tab-btn active" onclick="switchTab('notes')">1. Prehľad učiva (5 tém)</button>
+            <button type="button" id="tab-duel" class="tab-btn" onclick="switchTab('duel')">2. Rýchly súboj (15s + kombo)</button>
+            <button type="button" id="tab-exam" class="tab-btn" onclick="switchTab('exam')">3. Skúšobná písomka (15 otázok)</button>
+            <button type="button" id="tab-match" class="tab-btn" onclick="switchTab('match')">4. Priraďovačka pojmov</button>
+        </nav>
+
+        <!-- TAB: NOTES -->
+        <div id="panel-notes" class="panel">
+            <div class="topic-filter" id="topic-pills"></div>
+            <div id="notes-cards" class="cards-grid"></div>
+            <button type="button" class="btn-primary" onclick="startQuiz('exam')">Spustiť skúšobnú písomku</button>
+        </div>
+
+        <!-- TAB: DUEL -->
+        <div id="panel-duel" class="panel hidden">
+            <div class="info-box">
+                <h3>Rýchly súboj s časomierou</h3>
+                <p>Máš <strong>15 sekúnd</strong> na každú otázku. Séria správnych odpovedí zvyšuje <strong>kombo násobič</strong> (až 3x).</p>
+            </div>
+            <button type="button" class="btn-primary" onclick="startQuiz('duel')">Spustiť rýchly súboj</button>
+        </div>
+
+        <!-- TAB: EXAM -->
+        <div id="panel-exam" class="panel hidden">
+            <div class="info-box">
+                <h3>Skúšobná písomka z celého učiva</h3>
+                <p>15 otázok zo všetkých 5 tém (bez časového stresu). Poradie otázok aj odpovedí sa premieša a na konci si vieš zopakovať len chyby.</p>
+            </div>
+            <button type="button" class="btn-primary" onclick="startQuiz('exam')">Spustiť písomku</button>
+        </div>
+
+        <!-- TAB: MATCH -->
+        <div id="panel-match" class="panel hidden">
+            <div class="info-box">
+                <h3>Priraďovačka: Pojem ↔ Rýchlosť / Definícia</h3>
+                <p>Klikni na pojem vľavo a priraď mu správny údaj vpravo. Máš 3 životy.</p>
+            </div>
+            <div class="match-hud">
+                <span>Body: <strong id="match-score">0</strong></span>
+                <span>Životy: <strong id="match-lives">3</strong></span>
+                <span>Kolo: <strong id="match-round">1</strong></span>
+                <button type="button" class="chip-btn" onclick="initMatchGame()">Nová sada</button>
+            </div>
+            <div class="match-board">
+                <div id="match-left" class="match-col"></div>
+                <div id="match-right" class="match-col"></div>
+            </div>
+            <p id="match-status" class="status-msg"></p>
+        </div>
+
+        <div class="scoreboard">
+            <div class="score-head">Posledné výsledky na serveri</div>
+            <ul id="server-list" class="score-list"></ul>
+        </div>
+    </section>
+
+    <!-- QUIZ VIEW -->
+    <section id="quiz-view" class="hidden">
+        <div class="hud-row">
+            <span id="q-topic" class="tag">Téma</span>
+            <div class="hud-right">
+                <span id="q-combo" class="combo-badge hidden">Kombo 1x</span>
+                <span id="q-timer" class="timer-badge hidden">15s</span>
+                <span id="q-step">1 / 15</span>
+            </div>
+        </div>
+
+        <div class="progress-bar"><div id="q-progress" class="progress-fill"></div></div>
+
+        <h2 id="q-title" class="q-title"></h2>
+        <div id="q-choices" class="choices"></div>
+
+        <div id="q-feedback" class="feedback hidden">
+            <div id="fb-status" class="fb-status"></div>
+            <p id="fb-explain"></p>
+            <button type="button" id="btn-next" class="btn-primary" onclick="nextQuestion()">Ďalšia otázka</button>
+        </div>
+
+        <div class="bottom-row">
+            <button type="button" class="link-btn" onclick="goLobby()">Späť do menu</button>
+            <span class="hint">Klávesy: 1–4 odpoveď • Enter ďalej</span>
+        </div>
+    </section>
+
+    <!-- RESULT VIEW -->
+    <section id="result-view" class="hidden">
+        <div class="result-card">
+            <div id="res-grade" class="tag">Výsledok</div>
+            <h2 id="res-title"></h2>
+            <p id="res-meta"></p>
+        </div>
+
+        <div id="wrong-box" class="summary-box hidden">
+            <h3>Otázky na zopakovanie</h3>
+            <ul id="wrong-list" class="history-list"></ul>
+        </div>
+
+        <div class="summary-box">
+            <h3>Prehľad odpovedí</h3>
+            <ul id="all-history-list" class="history-list"></ul>
+        </div>
+
+        <button type="button" id="btn-retry-wrong" class="btn-secondary hidden" onclick="retryWrong()">Precvičiť len nesprávne otázky</button>
+        <button type="button" class="btn-primary" onclick="restartQuiz()">Hrať znova</button>
+        <div class="bottom-row">
+            <button type="button" class="link-btn" onclick="goLobby()">Späť do menu</button>
+        </div>
+    </section>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
